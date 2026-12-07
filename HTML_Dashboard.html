@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hospital Patient Flow and Discharge Operations | Dashboard Prototype</title>
+<style>
+:root{--navy:#0B1F3A;--navy2:#16305A;--teal:#0FA3A3;--ink:#1B2A3C;--muted:#5B6B7F;--line:#E2E8F0;--bg:#F4F7FA;--card:#FFFFFF;--warnbg:#FEF3C7;--warn:#78350F;--snap:#0E7490}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:14px}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+aside{background:var(--navy);color:#fff;padding:20px 14px}
+aside h1{font-size:14px;margin:0 0 4px;letter-spacing:.2px}
+aside .sub{font-size:11px;color:#9FB3C8;margin-bottom:22px}
+aside button{display:block;width:100%;text-align:left;background:none;border:0;color:#D6E2EE;padding:10px 12px;border-radius:6px;cursor:pointer;font-size:14px;margin-bottom:4px;font-family:inherit}
+aside button.active,aside button:hover{background:var(--navy2);color:#fff;box-shadow:inset 3px 0 0 var(--teal)}
+main{padding:20px 26px;min-width:0}
+h2{margin:0 0 4px;font-size:20px;color:var(--navy)}
+.pagesub{font-size:12.5px;color:var(--muted);margin-bottom:14px}
+.notice{background:var(--card);border-left:4px solid var(--teal);padding:10px 14px;border-radius:6px;font-size:12.5px;color:var(--muted);margin-bottom:14px}
+.notice.warn{border-color:#B45309;background:var(--warnbg);color:var(--warn)}
+.filters{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;background:var(--card);padding:12px 14px;border-radius:8px;border:1px solid var(--line);margin-bottom:6px}
+.filters label{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+select{padding:6px 8px;border:1px solid #CBD5E1;border-radius:6px;font-size:13px;min-width:160px;background:#fff;font-family:inherit}
+.hint{font-size:11.5px;color:var(--muted);margin:0 0 16px 2px}
+.grid{display:grid;gap:12px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(175px,1fr));margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.kpi .l{font-size:12px;color:var(--muted)}
+.kpi .v{font-size:21px;font-weight:600;color:var(--navy);margin:4px 0 2px}
+.kpi .n{font-size:11px;color:var(--muted)}
+.tag{display:inline-block;font-size:10px;padding:2px 6px;border-radius:4px;margin-bottom:6px;font-weight:600}
+.tag.hist{background:#E0F2F1;color:#00695C}
+.tag.snap{background:#E0F2FE;color:var(--snap)}
+.tag.dq{background:var(--warnbg);color:var(--warn)}
+.panels{grid-template-columns:repeat(auto-fit,minmax(340px,1fr));margin-bottom:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;min-width:0}
+.panel h3{margin:0 0 3px;font-size:14px;color:var(--navy)}
+.panel .s{font-size:11.5px;color:var(--muted);margin-bottom:10px}
+.bar{display:grid;grid-template-columns:150px 1fr 96px;gap:8px;align-items:center;margin:6px 0;font-size:12.5px}
+.bar .track{background:#EEF2F6;height:14px;border-radius:3px;overflow:hidden}
+.bar .fill{background:var(--teal);height:100%}
+.bar.hi .fill{background:var(--navy)}
+.bar.hi{font-weight:600}
+.bar .val{text-align:right;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600;font-size:11.5px;background:#F8FAFC}
+tr.hi td{background:#E6F7F7;font-weight:600}
+.warnbox{background:var(--warnbg);color:var(--warn);border-radius:6px;padding:10px 12px;font-size:12.5px;margin-top:10px}
+.ins{border-left:3px solid var(--teal);padding:9px 12px;background:var(--card);margin:8px 0;border-radius:4px;font-size:13px}
+.ins .k{font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:3px}
+.ins.c{border-color:var(--navy)}
+.ins.p{border-color:#B45309}
+.ins.r{border-color:var(--teal)}
+.page{display:none}
+.page.on{display:block}
+@media (max-width:820px){
+  .app{grid-template-columns:1fr}
+  aside{padding:10px 12px}
+  aside h1,aside .sub{display:none}
+  aside button{display:inline-block;width:auto;margin:2px 4px 2px 0;padding:7px 10px;font-size:13px}
+  main{padding:14px}
+  .panels{grid-template-columns:1fr}
+  .bar{grid-template-columns:110px 1fr 74px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <h1>Hospital Operations</h1>
+  <div class="sub">Patient flow and discharge analytics</div>
+  <button class="active" data-p="p1">1. Executive Overview</button>
+  <button data-p="p2">2. Patient Flow and Beds</button>
+  <button data-p="p3">3. Discharge and Finance</button>
+  <button data-p="p4">4. Insights and Data Quality</button>
+</aside>
+
+<main>
+<div class="notice warn">
+  <strong>Static prototype with real model values.</strong> Figures were extracted from the Power BI model (Hospital Measures and source tables) on 6 Dec 2026. This file is <strong>not live-connected</strong> to Power BI; re-extract the figures to refresh them. Records dated <strong>3 to 5 Dec 2025</strong> appear to be a batch load, so monthly discharge, billing and allocation trends after November 2025 should not be read as real activity.
+</div>
+
+<!-- PAGE 1 -->
+<section id="p1" class="page on">
+  <h2>Hospital Executive Overview</h2>
+  <div class="pagesub">Overall operations. Historical KPIs cover the full dataset (1 Jan 2024 to 30 Nov 2025 admissions). Snapshot KPIs show the current state and ignore date selections.</div>
+  <div class="filters">
+    <label>From month <select id="fFrom"></select></label>
+    <label>To month <select id="fTo"></select></label>
+    <label>Department <select id="fDept"></select></label>
+    <label>Admission type <select id="fType"></select></label>
+    <label>Admission source <select id="fSource"></select></label>
+  </div>
+  <div class="hint">Date range drives the monthly trend charts and period totals. Department, admission type and admission source select a segment panel with exact values for that single dimension. Combined filters are not supported in this static snapshot.</div>
+
+  <div class="grid kpis">
+    <div class="kpi"><span class="tag hist">Historical</span><div class="l">Total admissions</div><div class="v" id="k1a"></div><div class="n">Requested 1 Jan 2024 to 30 Nov 2025</div></div>
+    <div class="kpi"><span class="tag hist">Historical</span><div class="l">Unique patients</div><div class="v" id="k1b"></div><div class="n">Patients with at least one admission</div></div>
+    <div class="kpi"><span class="tag hist">Historical</span><div class="l">Total billed amount</div><div class="v" id="k1c"></div><div class="n">Billed value, not collected revenue</div></div>
+    <div class="kpi"><span class="tag hist">Historical</span><div class="l">Average length of stay</div><div class="v" id="k1d"></div><div class="n">Mean days, valid records. Median 5.0 days</div></div>
+    <div class="kpi"><span class="tag hist">Historical</span><div class="l">Completed discharges</div><div class="v" id="k1e"></div><div class="n">Admissions with an actual discharge time</div></div>
+    <div class="kpi"><span class="tag snap">Current snapshot</span><div class="l">Currently admitted patients</div><div class="v" id="k1f"></div><div class="n">362 patients, 388 open admissions</div></div>
+    <div class="kpi"><span class="tag snap">Current snapshot</span><div class="l">Available beds</div><div class="v" id="k1g"></div><div class="n">Operational beds with no open allocation</div></div>
+    <div class="kpi"><span class="tag snap">Current snapshot</span><div class="l">Allocated beds</div><div class="v" id="k1h"></div><div class="n">Of 250 operational beds</div></div>
+  </div>
+
+  <div class="grid panels">
+    <div class="panel" style="grid-column:1/-1">
+      <h3>Monthly admissions and discharges</h3>
+      <div class="s">Admissions by requested month. Discharges by actual discharge month. Dec 2025 is a batch-load period (2,010 discharges on 3 and 4 Dec).</div>
+      <div id="chartAdm"></div>
+      <div class="legend"><span style="background:#0B1F3A"></span>Admissions (requested)<span style="background:#0FA3A3"></span>Discharges (actual)</div>
+    </div>
+    <div class="panel">
+      <h3>Billing trend</h3>
+      <div class="s">Billed value by bill-created month. 388 bills with no creation date (9.11 million) are excluded and shown as not yet billed.</div>
+      <div id="chartBilled"></div>
+      <div class="warnbox">Dec 2025 holds 43.3 million of billed value, from 1,554 bills dated 3 and 4 Dec. Treat as a load artifact until verified.</div>
+    </div>
+    <div class="panel">
+      <h3>Period totals</h3>
+      <div class="s">Totals for the selected date range.</div>
+      <div id="periodTotals"></div>
+    </div>
+    <div class="panel">
+      <h3>Admissions by department</h3>
+      <div class="s">Department contribution to total admissions (full period).</div>
+      <div id="chartDept"></div>
+    </div>
+    <div class="panel">
+      <h3>Admissions by admission type</h3>
+      <div class="s">Planned, Emergency and Referral. Full period.</div>
+      <div id="chartType"></div>
+      <div class="s" style="margin-top:14px">Admissions by admission source</div>
+      <div id="chartSource"></div>
+    </div>
+    <div class="panel" style="grid-column:1/-1">
+      <h3>Segment panel</h3>
+      <div class="s" id="segTitle">Select a department, admission type or admission source above.</div>
+      <div class="grid kpis" id="segCards" style="margin-bottom:0"></div>
+    </div>
+  </div>
+</section>
+
+<!-- PAGE 2 -->
+<section id="p2" class="page">
+  <h2>Patient Flow and Bed Management</h2>
+  <div class="pagesub">Patient movement and bed availability. Bed status is a current snapshot, so it does not respond to date selection.</div>
+  <div class="filters">
+    <label>From month <select id="f2From"></select></label>
+    <label>To month <select id="f2To"></select></label>
+  </div>
+  <div class="hint">The date range applies to the trend charts. Bed KPIs are a current snapshot.</div>
+
+  <div class="grid kpis">
+    <div class="kpi"><span class="tag snap">Current snapshot</span><div class="l">Total beds</div><div class="v">250</div><div class="n">Bed master, all operational</div></div>
+    <div class="kpi"><span class="tag snap">Current snapshot</span><div class="l">Operational beds</div><div class="v">250</div><div class="n">Status Operational</div></div>
+    <div class="kpi"><span class="tag snap">Current snapshot</span><div class="l">Allocated beds</div><div class="v">242</div><div class="n">388 open allocations</div></div>
+    <div class="kpi"><span class="tag snap">Current snapshot</span><div class="l">Available beds</div><div class="v">8</div><div class="n">Operational and not allocated</div></div>
+    <div class="kpi"><span class="tag hist">Historical</span><div class="l">Total bed allocations</div><div class="v">6,000</div><div class="n">One allocation per admission</div></div>
+    <div class="kpi"><span class="tag hist">Historical</span><div class="l">Average bed allocation duration</div><div class="v">81.3 hrs</div><div class="n">Released allocations, valid records. Median 64.6 hrs</div></div>
+  </div>
+
+  <div class="grid kpis">
+    <div class="kpi" style="border-color:#0FA3A3"><span class="tag hist">Headline operational KPI</span><div class="l">Median admission-to-bed allocation time</div><div class="v">3.55 hrs</div><div class="n">Median of 6,000 valid admissions</div></div>
+    <div class="kpi"><span class="tag dq">Data-quality warning</span><div class="l">Bed allocation over 30 days after request</div><div class="v">1,995</div><div class="n">Elapsed time. Longest is 472 days</div></div>
+  </div>
+  <div class="notice warn" style="margin-top:-4px">The mean admission-to-bed time of 1,421.8 hours (about 59 days) is kept for transparency only. It is driven by the 1,995 outliers and is not a normal operational waiting time.</div>
+
+  <div class="grid panels">
+    <div class="panel" style="grid-column:1/-1">
+      <h3>Admission and bed allocation trend</h3>
+      <div class="s">Admissions by requested month and bed allocations by allocated month. Bed allocations after November 2025 reflect the December batch.</div>
+      <div id="chartFlow"></div>
+      <div class="legend"><span style="background:#0B1F3A"></span>Admissions (requested)<span style="background:#0FA3A3"></span>Bed allocations (allocated)</div>
+    </div>
+    <div class="panel">
+      <h3>Bed allocation status</h3>
+      <div class="s">Current status across all 6,000 allocations.</div>
+      <div id="chartStatus"></div>
+    </div>
+    <div class="panel">
+      <h3>Allocation duration distribution</h3>
+      <div class="s">Released allocations with valid timestamps (4,493). Excludes 1,119 records where release is earlier than allocation.</div>
+      <div id="chartDuration"></div>
+    </div>
+    <div class="panel" style="grid-column:1/-1">
+      <h3>Department-wise admissions</h3>
+      <div class="s">Admissions by department, full period.</div>
+      <div id="chartDept2"></div>
+    </div>
+  </div>
+</section>
+
+<!-- PAGE 3 -->
+<section id="p3" class="page">
+  <h2>Discharge and Financial Performance</h2>
+  <div class="pagesub">Discharge bottlenecks and billing operations. Discharge trends use the actual discharge date. Billing trends use the bill-created date.</div>
+  <div class="filters">
+    <label>From month <select id="f3From"></select></label>
+    <label>To month <select id="f3To"></select></label>
+  </div>
+  <div class="hint">The date range applies to the trend charts. Discharge trends use actual discharge date; billing trends use bill-created date.</div>
+
+  <div class="grid kpis">
+    <div class="kpi"><span class="tag hist">Historical</span><div class="l">Completed discharges</div><div class="v">5,612</div><div class="n">Actual discharge time recorded</div></div>
+    <div class="kpi"><span class="tag hist">Historical</span><div class="l">Delayed discharges</div><div class="v">1,545</div><div class="n">Delay flag = Yes</div></div>
+    <div class="kpi"><span class="tag hist">Historical</span><div class="l">Delayed discharge rate</div><div class="v">27.5%</div><div class="n">Of decided discharges, Pending excluded</div></div>
+    <div class="kpi"><span class="tag hist">Historical</span><div class="l">Average discharge delay</div><div class="v">-0.66 days</div><div class="n">Negative means early on average. It does not mean no delays: 1,748 discharges ran past the expected date</div></div>
+    <div class="kpi"><span class="tag hist">Historical</span><div class="l">Average length of stay</div><div class="v">36.1 days</div><div class="n">Mean, valid records. Median 5.0 days</div></div>
+    <div class="kpi"><span class="tag hist">Historical</span><div class="l">Total billed amount</div><div class="v">₹13.05 Cr</div><div class="n">Billed value, not collected revenue</div></div>
+    <div class="kpi"><span class="tag hist">Historical</span><div class="l">Average bill amount</div><div class="v">₹21,746</div><div class="n">Across 6,000 bills</div></div>
+    <div class="kpi"><span class="tag hist">Historical</span><div class="l">Number of bills</div><div class="v">6,000</div><div class="n">Includes 388 not yet billed</div></div>
+    <div class="kpi"><span class="tag snap">Current snapshot</span><div class="l">Pending insurance approvals</div><div class="v">1,465</div><div class="n">Includes 388 patients still in hospital</div></div>
+  </div>
+
+  <div class="grid panels">
+    <div class="panel" style="grid-column:1/-1">
+      <h3>Monthly discharge trend (actual discharge date)</h3>
+      <div class="s">Completed discharges by actual discharge month. Note the 2,010 discharges on 3 and 4 Dec 2025.</div>
+      <div id="chartDis"></div>
+    </div>
+    <div class="panel">
+      <h3>Discharge delays by reason</h3>
+      <div class="s">Discharges with delay flag = Yes (1,545). Share of delays shown.</div>
+      <div id="chartDelay"></div>
+      <div class="warnbox">Billing and insurance approval together account for 654 of 1,545 delays (42.3%).</div>
+    </div>
+    <div class="panel">
+      <h3>Billing by payment status</h3>
+      <div class="s">Bills and billed value by status. Billed value is not collected revenue.</div>
+      <div id="chartPay"></div>
+      <div class="s" style="margin-top:14px">Bills by payer type</div>
+      <div id="chartPayer"></div>
+    </div>
+    <div class="panel" style="grid-column:1/-1">
+      <h3>Department-wise discharge performance</h3>
+      <div class="s">Early and delayed discharge patterns by department. Average delay is the mean of actual minus expected discharge (days). Negative values mean early discharge on average, while the delay rate shows how often discharges run late.</div>
+      <div id="tblDischarge"></div>
+    </div>
+    <div class="panel" style="grid-column:1/-1">
+      <h3>Pending insurance approvals</h3>
+      <div class="s">Bills carrying an insurance amount (Government Scheme, Private Insurance or Corporate) with no insurance approval time.</div>
+      <p style="font-size:13px;margin:4px 0">1,465 admissions are pending. This total includes 388 patients who are still in hospital, so it is not only completed stays. The source has no approval start date, so approval turnaround time is not measured.</p>
+    </div>
+  </div>
+</section>
+
+<!-- PAGE 4 -->
+<section id="p4" class="page">
+  <h2>Management Insights and Data Quality</h2>
+  <div class="pagesub">Each insight is tagged as a confirmed finding, a possible explanation that needs investigation, or a recommendation. Recommendations rest only on measured results.</div>
+
+  <div class="grid kpis">
+    <div class="kpi"><span class="tag dq">Data quality</span><div class="l">Invalid discharge timestamps</div><div class="v">1,119</div><div class="n">Discharge before bed allocation. 19.9% of completed discharges</div></div>
+    <div class="kpi"><span class="tag dq">Data quality</span><div class="l">Invalid bed-allocation durations</div><div class="v">1,119</div><div class="n">Release before allocation. Excluded from duration KPIs</div></div>
+    <div class="kpi"><span class="tag dq">Data quality</span><div class="l">Bed allocation over 30 days</div><div class="v">1,995</div><div class="n">Elapsed time after request. Max 472 days</div></div>
+    <div class="kpi"><span class="tag dq">Data quality</span><div class="l">Bills with no creation date</div><div class="v">388</div><div class="n">9.11 million billed value, awaiting billing</div></div>
+  </div>
+
+  <div class="grid panels">
+    <div class="panel" style="grid-column:1/-1">
+      <h3>Department admission rankings</h3>
+      <div class="s">Ranked by total admissions. Delay rate and average discharge delay are shown alongside volume.</div>
+      <div id="tblRank"></div>
+    </div>
+    <div class="panel" style="grid-column:1/-1">
+      <h3>Findings and recommendations</h3>
+      <div class="s">Confirmed findings come from the dataset. Possible explanations need investigation. Recommendations are for management review.</div>
+
+      <div class="ins c"><div class="k">Confirmed finding</div>General Medicine has the highest volume with 1,142 admissions (19.0% of the total). Cardiology follows with 601.</div>
+      <div class="ins c"><div class="k">Confirmed finding</div>Emergency has the highest delayed discharge rate (43.5%), followed by Pulmonology (40.2%), Neurology (37.4%) and Oncology (34.6%). Four departments sit above the overall rate of 27.5%.</div>
+      <div class="ins c"><div class="k">Confirmed finding</div>Emergency is the only department whose average discharge delay is positive (+0.08 days). All other departments average early discharge.</div>
+      <div class="ins c"><div class="k">Confirmed finding</div>Administrative reasons drive the largest share of delays: Billing (345) and Insurance approval (309) together make up 654 of 1,545 delayed discharges (42.3%). Clinical reasons follow: Doctor clearance (265), Nursing clearance (254), Pharmacy (202) and Pending tests (170).</div>
+      <div class="ins c"><div class="k">Confirmed finding</div>Self-pay bills are 2,445 of 6,000 (40.8%), worth 52.4 million. Pending payment status applies to 660 bills (14.4 million). Partially paid applies to 929 bills.</div>
+      <div class="ins c"><div class="k">Confirmed finding</div>Median admission-to-bed allocation time is 3.55 hours. The mean of 1,421.8 hours is driven by 1,995 allocations more than 30 days after request.</div>
+      <div class="ins p"><div class="k">Possible explanation (to investigate)</div>The 3 and 4 Dec 2025 batch (2,010 discharges and 1,554 bills in two days) may be a single system-wide timestamp load at extraction, not real activity. Check with the source system before using 2025 trend data.</div>
+      <div class="ins p"><div class="k">Possible explanation (to investigate)</div>The fall in monthly discharges through 2025 (185 in January 2024 to 38 in November 2025) may reflect incomplete discharge timestamps for recent admissions rather than a real slowdown.</div>
+      <div class="ins p"><div class="k">Possible explanation (to investigate)</div>The 1,119 discharges recorded before bed allocation may come from swapped timestamps or from allocations recorded late. The 1,995 allocations over 30 days may reflect backdated records or a workflow issue. Neither has been confirmed.</div>
+      <div class="ins p"><div class="k">Possible explanation (to investigate)</div>Emergency has short average stays (4.1 days) yet the highest delay rate, and the only positive average delay. This may reflect fast turnaround with clearance steps still open at discharge. It has not been verified.</div>
+      <div class="ins r"><div class="k">Recommendation</div>Verify the discharge, bed-allocation and billing timestamps for 3 to 5 Dec 2025 and for the 1,119 invalid records before using the monthly trend or the mean duration KPIs for decisions.</div>
+      <div class="ins r"><div class="k">Recommendation</div>Use the median (3.55 hours admission-to-bed, 5.0 days length of stay) rather than the mean for operational waiting times, and track the count of outliers alongside.</div>
+      <div class="ins r"><div class="k">Recommendation</div>Review the billing and insurance approval steps in discharge workflow first, as they account for 42.3% of delayed discharges. Measure the approval turnaround once an approval start date is captured.</div>
+      <div class="ins r"><div class="k">Recommendation</div>Monitor the delay rates in Emergency, Pulmonology, Neurology and Oncology, which are all above the overall 27.5%, and compare clearance reasons within those departments before choosing an intervention.</div>
+    </div>
+  </div>
+</section>
+</main>
+</div>
+
+<script>
+/* ---------- Data extracted from the Power BI model via MCP (6 Dec 2026) ---------- */
+const KPI = {totalAdmissions:6000, uniquePatients:2831, totalBilled:130474536.81, alos:36.14, medianLos:5.03,
+  completedDischarges:5612, currentlyAdmittedPatients:362, availableBeds:8, allocatedBeds:242};
+
+/* Monthly series: [year-month, admissions by requested month, discharges by actual month, billed by bill-created month, allocations by allocated month] */
+const MONTHS = [
+["2024-01",235,185,4444451.31,235],["2024-02",223,208,4845886.88,222],["2024-03",296,271,6186257.97,297],
+["2024-04",257,254,5243945.81,255],["2024-05",276,265,5686491.94,277],["2024-06",250,240,5230946.66,246],
+["2024-07",287,260,5375319.28,292],["2024-08",276,248,4971196.91,257],["2024-09",236,213,4742610.02,217],
+["2024-10",266,215,4136472.59,235],["2024-11",246,193,4103607.88,213],["2024-12",256,183,3973115.38,185],
+["2025-01",255,172,3773604.63,197],["2025-02",230,149,2893015.44,146],["2025-03",286,113,2652275.18,119],
+["2025-04",263,80,1887934.01,85],["2025-05",247,81,1777595.96,80],["2025-06",252,54,1639478.88,58],
+["2025-07",263,57,1144426.44,58],["2025-08",289,49,863765.89,56],["2025-09",272,38,883822.50,40],
+["2025-10",275,34,792441.55,38],["2025-11",264,38,811681.06,36],["2025-12",0,2012,43306737.59,2156]
+];
+
+/* Department: [name, admissions, billed, mean LOS days, delayed, delay rate, mean discharge delay days, invalid discharge timestamps] */
+const DEPTS = [
+["Cardiology",601,13232189.31,30.22,153,0.2727,-0.62,117],
+["Emergency",369,7927847.75,4.06,153,0.4347,0.08,0],
+["General Medicine",1142,25451646.64,95.37,174,0.1617,-1.33,375],
+["General Surgery",722,14848784.10,34.15,182,0.2704,-0.81,143],
+["Gynaecology",573,11865629.57,44.75,123,0.2356,-0.71,129],
+["Neurology",496,11023818.24,5.92,176,0.3745,-0.15,19],
+["Oncology",415,8822080.35,11.62,134,0.3463,-0.40,38],
+["Orthopaedics",684,15047392.69,40.26,162,0.2551,-0.81,163],
+["Paediatrics",592,13109584.85,36.21,135,0.2432,-0.92,114],
+["Pulmonology",406,9145563.31,9.16,153,0.4016,-0.17,21]
+];
+
+/* Admission type and source: [name, admissions, billed, mean LOS, delayed, delay rate] */
+const TYPES = [["Planned",3042,67009856.46,35.61,786,0.2767],["Emergency",2062,44323257.98,35.61,520,0.2687],["Referral",896,19141422.37,39.19,239,0.2859]];
+const SOURCES = [["Emergency Department",2006,43766287.86,34.77,533,0.2856],["Referral",995,21439786.99,31.33,266,0.2879],["OPD",2482,54246555.64,37.64,608,0.2597],["Transfer",517,11021906.32,43.55,138,0.2869]];
+
+const DELAY = [["Billing",345],["Insurance approval",309],["Doctor clearance",265],["Nursing clearance",254],["Pharmacy",202],["Pending tests",170]];
+const PAY = [["Paid",4411,95399701.34],["Partially Paid",929,20641414.30],["Pending",660,14433421.17]];
+const PAYER = [["Self Pay",2445,52381019.04],["Private Insurance",1833,40725726.50],["Government Scheme",1213,26295345.26],["Corporate",509,11072446.01]];
+const BUCKETS = [["Under 2 hrs",61],["2 to 6 hrs",119],["6 to 24 hrs",1057],["1 to 3 days",1176],["3 to 7 days",1553],["Over 7 days",527]];
+const STATUS = [["Released",5612],["Occupied (open)",388]];
+
+/* ---------- Formatting ---------- */
+const $ = id => document.getElementById(id);
+const fmtN = v => (v==null ? "–" : Math.round(v).toLocaleString("en-IN"));
+const fmtP = v => (v==null ? "–" : (v*100).toFixed(1)+"%");
+const fmtD = (v,d=1) => (v==null ? "–" : v.toFixed(d));
+const fmtINR = v => {
+  if (v==null) return "–";
+  if (v>=1e7) return "₹"+(v/1e7).toFixed(2)+" Cr";
+  if (v>=1e5) return "₹"+(v/1e5).toFixed(2)+" L";
+  return "₹"+Math.round(v).toLocaleString("en-IN");
+};
+
+/* ---------- Navigation ---------- */
+function showPage(id){
+  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("on", p.id===id));
+  document.querySelectorAll("aside button").forEach(b=>b.classList.toggle("active", b.dataset.p===id));
+}
+document.querySelectorAll("aside button").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.p)));
+
+/* ---------- Filters ---------- */
+function fillMonthSelects(ids){
+  ids.forEach(([fromId,toId])=>{
+    const f=$(fromId), t=$(toId);
+    MONTHS.forEach((m,i)=>{ f.add(new Option(m[0],i)); t.add(new Option(m[0],i)); });
+    f.value=0; t.value=MONTHS.length-1;
+    f.addEventListener("change",renderAll); t.addEventListener("change",renderAll);
+  });
+}
+function initFilters(){
+  fillMonthSelects([["fFrom","fTo"],["f2From","f2To"],["f3From","f3To"]]);
+  const d=$("fDept"); d.add(new Option("All departments","")); DEPTS.forEach((r,i)=>d.add(new Option(r[0],i)));
+  const t=$("fType"); t.add(new Option("All admission types","")); TYPES.forEach((r,i)=>t.add(new Option(r[0],i)));
+  const s=$("fSource"); s.add(new Option("All admission sources","")); SOURCES.forEach((r,i)=>s.add(new Option(r[0],i)));
+  [d,t,s].forEach(x=>x.addEventListener("change",renderAll));
+}
+function monthRange(fromId,toId){
+  let a=+$(fromId).value, b=+$(toId).value;
+  if(a>b){ [a,b]=[b,a]; }
+  return MONTHS.slice(a,b+1);
+}
+
+/* ---------- Charts (SVG, no external dependencies) ---------- */
+function lineChart(id, rows, series, yfmt){
+  const el=$(id);
+  if(!rows.length){ el.innerHTML='<p class="s">No months in the selected range.</p>'; return; }
+  const W=660, H=240, L=62, R=12, T=12, B=30;
+  let max=0; rows.forEach(r=>series.forEach(s=>{ max=Math.max(max, r[s.k]||0); }));
+  if(max===0) max=1;
+  const x=i=> rows.length===1 ? (L+(W-L-R)/2) : L+i*(W-L-R)/(rows.length-1);
+  const y=v=> H-B-(v/max)*(H-T-B);
+  let g="";
+  for(let t=0;t<=4;t++){
+    const v=max*t/4, yy=y(v);
+    g+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="#E2E8F0"/><text x="${L-6}" y="${yy+4}" font-size="10" text-anchor="end" fill="#5B6B7F">${yfmt(v)}</text>`;
+  }
+  const step=Math.max(1,Math.ceil(rows.length/8));
+  rows.forEach((r,i)=>{ if(i%step===0 || i===rows.length-1) g+=`<text x="${x(i)}" y="${H-10}" font-size="10" text-anchor="middle" fill="#5B6B7F">${r[0]}</text>`; });
+  series.forEach(s=>{
+    const pts=rows.map((r,i)=>`${x(i).toFixed(1)},${y(r[s.k]||0).toFixed(1)}`).join(" ");
+    g+=`<polyline fill="none" stroke="${s.c}" stroke-width="2" points="${pts}"/>`;
+    rows.forEach((r,i)=>{ g+=`<circle cx="${x(i).toFixed(1)}" cy="${y(r[s.k]||0).toFixed(1)}" r="3" fill="${s.c}"><title>${r[0]} · ${s.l}: ${yfmt(r[s.k]||0)}</title></circle>`; });
+  });
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Line chart">${g}</svg>`;
+}
+function bars(id, items, fmt){
+  const max=Math.max(1,...items.map(i=>i.v));
+  $(id).innerHTML=items.map(i=>`<div class="bar ${i.hi?"hi":""}" title="${i.label}: ${fmt(i.v)}"><div>${i.label}</div><div class="track"><div class="fill" style="width:${(i.v/max*100).toFixed(1)}%"></div></div><div class="val">${fmt(i.v)}</div></div>`).join("");
+}
+
+/* ---------- Page 1 ---------- */
+function renderPage1(){
+  const rows=monthRange("fFrom","fTo");
+  const sum=k=>rows.reduce((a,r)=>a+r[k],0);
+  $("k1a").textContent=fmtN(KPI.totalAdmissions);
+  $("k1b").textContent=fmtN(KPI.uniquePatients);
+  $("k1c").textContent=fmtINR(KPI.totalBilled);
+  $("k1d").textContent=fmtD(KPI.alos)+" days";
+  $("k1e").textContent=fmtN(KPI.completedDischarges);
+  $("k1f").textContent=fmtN(KPI.currentlyAdmittedPatients);
+  $("k1g").textContent=fmtN(KPI.availableBeds);
+  $("k1h").textContent=fmtN(KPI.allocatedBeds);
+
+  lineChart("chartAdm", rows, [{k:1,c:"#0B1F3A",l:"Admissions (requested)"},{k:2,c:"#0FA3A3",l:"Discharges (actual)"}], v=>fmtN(v));
+  lineChart("chartBilled", rows, [{k:3,c:"#16305A",l:"Billed (bill-created)"}], v=>fmtINR(v));
+
+  $("periodTotals").innerHTML=`
+    <table>
+      <tr><th>Measure</th><th>Value</th></tr>
+      <tr><td>Admissions (requested)</td><td>${fmtN(sum(1))}</td></tr>
+      <tr><td>Discharges (actual date)</td><td>${fmtN(sum(2))}</td></tr>
+      <tr><td>Billed (bill-created date)</td><td>${fmtINR(sum(3))}</td></tr>
+      <tr><td>Bed allocations (allocated date)</td><td>${fmtN(sum(4))}</td></tr>
+    </table>
+    <p class="s" style="margin-top:8px">Billed excludes 388 bills with no creation date (not yet billed).</p>`;
+
+  const totalAdm=KPI.totalAdmissions;
+  bars("chartDept", DEPTS.map((d,i)=>({label:d[0], v:d[1], hi:String(i)===$("fDept").value})), v=>fmtN(v)+" ("+fmtP(v/totalAdm)+")");
+  bars("chartType", TYPES.map((t,i)=>({label:t[0], v:t[1], hi:String(i)===$("fType").value})), v=>fmtN(v)+" ("+fmtP(v/totalAdm)+")");
+  bars("chartSource", SOURCES.map((s,i)=>({label:s[0], v:s[1], hi:String(i)===$("fSource").value})), v=>fmtN(v)+" ("+fmtP(v/totalAdm)+")");
+
+  renderSegment();
+}
+function segCards(r, total, full){
+  const cards=[
+    ["Admissions", fmtN(r[1]), fmtP(r[1]/total)+" of all admissions"],
+    ["Billed value", fmtINR(r[2]), "Billed, not collected revenue"],
+    ["Average length of stay", fmtD(r[3])+" days", "Mean, valid records"],
+    ["Delayed discharge rate", fmtP(r[5]), fmtN(r[4])+" delayed discharges"]
+  ];
+  if(full){
+    cards.push(["Avg discharge delay", fmtD(r[6],2)+" days", "Negative = early on average"]);
+    cards.push(["Invalid timestamps", fmtN(r[7]), "Excluded from duration KPIs"]);
+  }
+  return cards.map(c=>`<div class="kpi"><div class="l">${c[0]}</div><div class="v" style="font-size:18px">${c[1]}</div><div class="n">${c[2]}</div></div>`).join("");
+}
+function renderSegment(){
+  const d=$("fDept").value, t=$("fType").value, s=$("fSource").value;
+  let title="Select a department, admission type or admission source above.", html="";
+  if(d!==""){ const r=DEPTS[+d]; title="Department: "+r[0]+" (exact values, full period)"; html=segCards(r, KPI.totalAdmissions, true); }
+  else if(t!==""){ const r=TYPES[+t]; title="Admission type: "+r[0]+" (exact values, full period)"; html=segCards(r, KPI.totalAdmissions, false); }
+  else if(s!==""){ const r=SOURCES[+s]; title="Admission source: "+r[0]+" (exact values, full period)"; html=segCards(r, KPI.totalAdmissions, false); }
+  $("segTitle").textContent=title;
+  $("segCards").innerHTML=html;
+}
+
+/* ---------- Page 2 ---------- */
+function renderPage2(){
+  const rows=monthRange("f2From","f2To");
+  lineChart("chartFlow", rows, [{k:1,c:"#0B1F3A",l:"Admissions (requested)"},{k:4,c:"#0FA3A3",l:"Bed allocations (allocated)"}], v=>fmtN(v));
+  bars("chartStatus", STATUS.map(s=>({label:s[0], v:s[1]})), v=>fmtN(v));
+  bars("chartDuration", BUCKETS.map(b=>({label:b[0], v:b[1]})), v=>fmtN(v)+" ("+fmtP(v/4493)+")");
+  bars("chartDept2", DEPTS.map(d=>({label:d[0], v:d[1]})), v=>fmtN(v)+" ("+fmtP(v/KPI.totalAdmissions)+")");
+}
+
+/* ---------- Page 3 ---------- */
+function renderPage3(){
+  const rows=monthRange("f3From","f3To");
+  lineChart("chartDis", rows, [{k:2,c:"#0FA3A3",l:"Discharges (actual)"}], v=>fmtN(v));
+  bars("chartDelay", DELAY.map(x=>({label:x[0], v:x[1]})), v=>fmtN(v)+" ("+fmtP(v/1545)+")");
+  bars("chartPay", PAY.map(p=>({label:p[0], v:p[1]})), v=>fmtN(v)+" bills");
+  bars("chartPayer", PAYER.map(p=>({label:p[0], v:p[1]})), v=>fmtN(v)+" bills");
+  $("tblDischarge").innerHTML=`
+    <table>
+      <tr><th>Department</th><th>Admissions</th><th>Billed value</th><th>Delayed rate</th><th>Avg discharge delay (days)</th><th>Mean LOS (days)</th><th>Invalid timestamps</th></tr>
+      ${DEPTS.map(d=>`<tr><td>${d[0]}</td><td>${fmtN(d[1])}</td><td>${fmtINR(d[2])}</td><td>${fmtP(d[5])}</td><td>${fmtD(d[6],2)}</td><td>${fmtD(d[3])}</td><td>${fmtN(d[7])}</td></tr>`).join("")}
+    </table>
+    <p class="s" style="margin-top:8px">Mean LOS for General Medicine (95.4 days) and Gynaecology (44.7 days) is pulled up by long stays. Compare with median LOS (5.0 days overall) before drawing conclusions.</p>`;
+}
+
+/* ---------- Page 4 ---------- */
+function renderPage4(){
+  const sorted=DEPTS.slice().sort((a,b)=>b[1]-a[1]);
+  $("tblRank").innerHTML=`
+    <table>
+      <tr><th>Rank and department</th><th>Admissions</th><th>Share</th><th>Delayed rate</th><th>Avg discharge delay (days)</th><th>Invalid timestamps</th></tr>
+      ${sorted.map((d,i)=>`<tr class="${d[5]>0.2753?"hi":""}"><td>${i+1}. ${d[0]}</td><td>${fmtN(d[1])}</td><td>${fmtP(d[1]/KPI.totalAdmissions)}</td><td>${fmtP(d[5])}</td><td>${fmtD(d[6],2)}</td><td>${fmtN(d[7])}</td></tr>`).join("")}
+    </table>
+    <p class="s" style="margin-top:8px">Highlighted: departments with a delayed discharge rate above the overall 27.5%.</p>`;
+}
+
+/* ---------- Render ---------- */
+function renderAll(){
+  renderPage1(); renderPage2(); renderPage3(); renderPage4();
+}
+initFilters();
+renderAll();
+</script>
+</body>
+</html>
